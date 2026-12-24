@@ -173,6 +173,20 @@ reqForm.addEventListener('submit',e=>{
     reqForm.reset();refresh();
   });
 });
+/* Музыка: включается только по нажатию, файл до этого не загружается. Чтобы сменить трек, замените assets/track.mp3 и подписи */
+const track=$('#track'),musicB=$('#musicB');let musicTimer;
+function musicState(on,note){
+  musicB.setAttribute('aria-pressed',on);musicB.title=on?'Выключить музыку':'Включить музыку';
+  $('#musicT').textContent=note;clearTimeout(musicTimer);musicTimer=setTimeout(()=>{$('#musicT').textContent=''},4000);
+}
+musicB.addEventListener('click',async()=>{
+  if(musicB.getAttribute('aria-pressed')==='true'){track.pause();return}
+  track.volume=.5;musicState(true,'Mike Klubnika — General Release');
+  try{await track.play()}catch(e){if(e.name!=='AbortError')musicState(false,'Не удалось включить музыку. Попробуйте ещё раз.')}
+});
+track.addEventListener('pause',()=>musicState(false,'Музыка выключена'));
+track.addEventListener('play',()=>{musicB.setAttribute('aria-pressed',true)});
+
 /* Написать нам: сообщение попадает в те же листы, что и заявки, с типом «Вопрос» */
 $$('[data-write]').forEach(b=>b.addEventListener('click',()=>{
   menu(false);$('#writeMsg').textContent='';const f=$('#writeF').elements;if(user&&!user.admin&&!f.name.value)f.name.value=user.name;$('#write').showModal();
