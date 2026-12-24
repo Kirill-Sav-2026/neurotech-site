@@ -1,2 +1,2 @@
 // Адрес веб-приложения Google (заканчивается на /exec). Пусто — сайт работает в демо-режиме.
-window.NT_API='https://script.google.com/macros/s/AKfycbwqxE1uTOpKSLc5Bf54KVvf8e5_xDJLNizFek4lNqHTWTWzpdj8CMTQ05Nj693cs7Be/exec';
+window.NT_API='https://script.google.com/macros/s/AKfycbzK0loHMKqqPLjbH9g3_DmFLXvGsyczW5gSp_Sl3qJ0NQaw-Gjeny1nFnA4SroaPc-1/exec';
