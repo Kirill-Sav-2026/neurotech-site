@@ -13,7 +13,7 @@ const SERVICES = {
   'Для бизнеса': 'Обслуживание техники малого бизнеса'
 };
 
-function doGet() { return out({ ok: true, service: 'NeuroTech', version: 3 }); }
+function doGet() { return out({ ok: true, service: 'NeuroTech', version: 4 }); }
 
 function doPost(e) {
   try {
@@ -163,13 +163,26 @@ function order(d) {
     const n = 'З-' + String(last + 1).padStart(4, '0');
     append(t, {
       '№ заявки': n, 'Дата': new Date(), 'Клиент': text(name), 'Контакт': text(phone + (c ? ', ' + c['Почта'] : '')),
-      'Тип клиента': type === 'Для бизнеса' ? 'Малый бизнес' : 'Частный клиент', 'Устройство': type === 'Сборка ПК' ? 'ПК' : '',
+      'Тип клиента': type === 'Для бизнеса' ? 'Малый бизнес' : 'Частный клиент', 'Устройство': type === 'Сборка ПК' ? 'ПК' : text(str((d.details || {})['Устройство'], 100, 'устройство')),
       'Услуга': SERVICES[type], 'Описание проблемы': text(type + (about ? ': ' + about : '')), 'Источник': 'Сайт', 'Статус': 'Новая',
       'Комментарий': promo ? 'Промокод ' + promo + ': скидка 25% на работу по сборке' : '', 'Логин клиента': login ? text(login) : ''
     });
+    try { saveDetails(n, type, d, promo); } catch (err) { console.error(err.stack || err); } // заявка важнее подробностей
     if (promo) useCode(promo, c, n);
     return { n: n };
   });
+}
+// Полный текст и характеристики. Новый столбец на листе начнёт заполняться, если сайт пришлёт поле с таким же названием
+function saveDetails(n, type, d, promo) {
+  const t = table('Детали заявок'), o = {};
+  const src = d.details && typeof d.details === 'object' ? d.details : {};
+  t.head.filter(h => h && Object.prototype.hasOwnProperty.call(src, h)).forEach(h => {
+    const v = src[h];
+    o[h] = typeof v === 'number' && isFinite(v) ? v : text(String(v).trim().slice(0, 300));
+  });
+  Object.assign(o, { '№ заявки': n, 'Дата': new Date(), 'Тип заявки': type, 'Промокод': promo,
+    'Текст клиента': text(String(d.comment === undefined ? d.text || '' : d.comment).trim().slice(0, 5000)) });
+  append(t, o);
 }
 // Если заявка стала заказом, показываем статус заказа
 function requestStatus(r, orders) {

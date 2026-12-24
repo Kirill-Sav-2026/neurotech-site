@@ -101,14 +101,14 @@ function authForm(sel,action){
   });
 }
 authForm('#regF','register');authForm('#loginF','login');
-$('#logout').addEventListener('click',()=>{api('logout').catch(()=>{});store.removeItem(TOKEN);reqForm.elements.promo.value='';mode('login');setUser(null)});
+$('#logout').addEventListener('click',()=>{api('logout').catch(()=>{});store.removeItem(TOKEN);reqForm.elements.promo.value='';if(quote?.code)setQuote(null);mode('login');setUser(null)});
 $('#copyCode').addEventListener('click',async e=>{
   const b=e.currentTarget;
   try{await navigator.clipboard.writeText(user.promo);b.textContent='Скопировано'}catch{getSelection().selectAllChildren($('#giftCode'));b.textContent='Код выделен, скопируйте его'}
 });
 $$('[data-usecalc]').forEach(b=>b.addEventListener('click',()=>{b.closest('dialog').close();applyCode(user.promo);$('#calc').scrollIntoView()}));
 $('#useCode').addEventListener('click',()=>{
-  reqForm.elements.promo.value=user.promo;reqForm.elements.type.value='Сборка ПК';
+  reqForm.elements.promo.value=user.promo;setType('Сборка ПК');
   if(!reqForm.elements.name.value)reqForm.elements.name.value=user.name;
   dlg.close();$('#request').scrollIntoView();
 });
@@ -123,12 +123,35 @@ $$('.check input').forEach(c=>c.addEventListener('invalid',e=>{
 }));
 $('#agree').addEventListener('close',()=>{$('#agreeV').pause();agreeBox?.focus()});
 
+/* Характеристики: набор полей зависит от типа заявки, data-col совпадает со столбцом листа «Детали заявок» */
+let quote=null;
+function setQuote(q){quote=q;$('#quote').hidden=!q;$('#quoteText').textContent=q?'К заявке приложен расчёт. '+q.text:''}
+function syncType(){
+  const type=reqForm.elements.type.value;
+  $$('#spec [data-for]').forEach(l=>{const on=l.dataset.for.split('|').includes(type);l.hidden=!on;l.querySelector('[data-col]').disabled=!on});
+  if(type!=='Сборка ПК')setQuote(null);
+}
+function setType(v){reqForm.elements.type.value=v;syncType()}
+function details(){
+  const o={};
+  $$('#spec [data-col]:not(:disabled)').forEach(x=>{const v=x.value.trim();if(v)o[x.dataset.col]='num'in x.dataset?Number(v.replace(/\D/g,'')):v});
+  return o;
+}
+$$('#spec [data-num]').forEach(x=>x.addEventListener('input',()=>{const v=x.value.replace(/\D/g,'');x.value=v?num(Number(v)):''}));
+$('#quoteOff').addEventListener('click',()=>setQuote(null));
+reqForm.elements.type.addEventListener('change',syncType);
+reqForm.addEventListener('reset',()=>setTimeout(()=>{setQuote(null);syncType()}));
+
 /* Заявки и статус */
-$$('[data-type]').forEach(a=>a.addEventListener('click',()=>{reqForm.elements.type.value=a.dataset.type}));
+$$('[data-type]').forEach(a=>a.addEventListener('click',()=>setType(a.dataset.type)));
 reqForm.addEventListener('submit',e=>{
   e.preventDefault();const d=Object.fromEntries(new FormData(reqForm)),msg=$('#msg');d.promo=d.promo.trim().toUpperCase();
-  busy(reqForm.querySelector('.btn'),msg,async()=>{
-    const {n}=await api('order',d);
+  busy(reqForm.querySelector('.btn:not([type=button])'),msg,async()=>{
+    if(quote?.code&&quote.code!==d.promo)throw new ApiError('В расчёте учтён промокод. Верните его в поле или уберите расчёт.');
+    const spec=details(),own=d.text.trim();
+    // text: краткая сводка для листа «Заявки»; comment и details: полные данные для «Детали заявок»
+    const text=[own,quote?.text,Object.entries(spec).map(([k,v])=>`${k}: ${typeof v==='number'?num(v):v}`).join('; ')].filter(Boolean).join('\n').slice(0,1000);
+    const {n}=await api('order',{...d,text,comment:own,details:{...spec,...quote?.data}});
     msg.textContent=`Заявка ${n} принята${API?'':' (демо-режим)'}.${d.promo?' Скидка 25% на сборку применена.':''} Сохраните номер: по нему можно проверить статус на этой странице.`;
     reqForm.reset();refresh();
   });
@@ -142,7 +165,7 @@ $('#chk').addEventListener('submit',e=>{
 const INST=[[3,4],[4,5],[5,6],[6,6.5],[8,8.5],[9,9.5],[10,10],[12,12],[15,15],[18,18],[24,24],[30,30],[36,36]];
 const CREDIT=[3,6,9,12,15,18,21,24],RATE=35,MAX=500000;
 const num=v=>v.toLocaleString('ru-RU'),rub=v=>num(v)+' ₽';
-let program='inst',calcCode='';
+let program='inst',calcCode='',last={};
 const DISCOUNT=.25;
 const sum=$('#sum'),term=$('#term'),amount=()=>Math.min(Number(sum.value.replace(/\D/g,''))||0,MAX);
 const work=$('#work'),workSum=()=>Math.min(Number(work.value.replace(/\D/g,''))||0,amount());
@@ -166,6 +189,7 @@ function calc(){
   if(inst){total=Math.round(a*(1+INST[i][1]/100));pay=Math.round(total/m)}
   else{const r=RATE/1200,p=(1+r)**m;pay=Math.round(a*r*p/(p-1));total=pay*m}
   const pct=a?(total-a)/a*100:0;
+  last={'Программа':inst?'Рассрочка':'Кредит','Сумма, ₽':a+d,'Работа по сборке, ₽':workSum(),'Скидка, ₽':d,'Сумма со скидкой, ₽':a,'Срок, мес.':m,'Ставка':inst?INST[i][1].toLocaleString('ru-RU')+'%':RATE+'% годовых','Платёж в месяц, ₽':pay,'Сумма к выплате, ₽':total};
   $('#discRow').hidden=$('#netRow').hidden=!d;$('#disc').textContent='−'+rub(d);$('#net').textContent=rub(a);
   $('#termOut').textContent=m+' мес.';term.setAttribute('aria-valuetext',m+' мес.');
   $('#pay').textContent=rub(pay);$('#total').textContent=rub(total);
@@ -180,10 +204,11 @@ $$('.calc [data-mode]').forEach(b=>b.addEventListener('click',()=>{
   term.max=(program==='inst'?INST:CREDIT).length-1;term.value=0;calc();
 }));
 $('#calcReq').addEventListener('click',()=>{
-  reqForm.elements.type.value='Сборка ПК';
+  setType('Сборка ПК');
   const d=discount();if(calcCode)reqForm.elements.promo.value=calcCode;
-  reqForm.elements.text.value=`${program==='inst'?'Рассрочка':'Кредит'}: ${rub(amount()-d)}${d?` (со скидкой ${rub(d)} по промокоду)`:''} на ${$('#termOut').textContent}, платёж около ${$('#pay').textContent} в месяц.`;
+  const text=`${program==='inst'?'Рассрочка':'Кредит'}: ${rub(amount()-d)}${d?` (со скидкой ${rub(d)} по промокоду)`:''} на ${$('#termOut').textContent}, платёж около ${$('#pay').textContent} в месяц.`;
+  setQuote({text,code:d?calcCode:'',data:{...last}});
 });
 
 $('#year').textContent=new Date().getFullYear();
-calc();refresh();
+calc();syncType();refresh();
