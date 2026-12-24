@@ -64,3 +64,4 @@ dialog h2{font-size:22px;margin:0 44px 20px 0;overflow-wrap:anywhere}dialog labe
 @media(max-width:800px){.hero{padding:40px 0}.hero-grid,.offers,.calc{grid-template-columns:1fr}.pc{max-width:300px;justify-self:center}section{padding:48px 0}}
 @media(max-width:480px){.plate,.offer,dialog{padding:20px}.calc-out{padding:18px}header img{height:36px;width:auto}#accountBtn{max-width:110px}.inline{grid-template-columns:1fr}}
 @media(min-width:1001px){#how .grid{grid-template-columns:repeat(3,1fr)}}
+[data-mode=live] .demo{display:none}.btn:disabled{opacity:.6;cursor:wait}

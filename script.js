@@ -12,91 +12,109 @@ burger.addEventListener('click',()=>menu(!nav.classList.contains('open')));
 nav.addEventListener('click',e=>{if(e.target.closest('a'))menu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 
-/* Аккаунты. Демо: всё хранится в браузере. Для реальных клиентов нужен сервер. */
+/* Данные: Google Таблица через API из config.js, без адреса — демо в браузере */
+const API=window.NT_API||'';
+document.documentElement.dataset.mode=API?'live':'demo';
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const random=n=>hex(crypto.getRandomValues(new Uint8Array(n)));
-async function hash(pass,salt){
+// Сам пароль браузер не покидает: отправляется только вычисленный из него ключ
+async function passKey(login,pass){
   const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pass),'PBKDF2',false,['deriveBits']);
-  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(salt),iterations:210000},k,256));
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('neurotech:'+login),iterations:210000},k,256));
 }
-const users=()=>new Map(read('nt_users',[]));
-const current=()=>users().get(store.getItem('nt_session'))||null;
-const dlg=$('#auth'),reqForm=$('#req');
+class ApiError extends Error{}
+const S=['заявка принята','диагностика','согласование цены и срока','сборка / ремонт','проверка и тесты','готово к выдаче'];
+const stage=o=>S[Math.min(Math.floor((Date.now()-o.t)/60000),S.length-1)];
+const demo={
+  users:()=>new Map(read('nt_demo_users',[])),
+  profile(l){const u=this.users().get(l);return u?{name:u.name,promo:u.promo,orders:u.orders.map(n=>{const o=read(n,{});return{n,type:o.type,status:stage(o)}})}:null},
+  register(d){const a=this.users();if(a.has(d.login))throw new ApiError('Такой логин уже занят.');
+    a.set(d.login,{name:d.name,email:d.email,key:d.key,promo:'NT25-'+random(3).toUpperCase(),orders:[]});write('nt_demo_users',[...a]);return{token:d.login,user:this.profile(d.login)}},
+  login(d){if(this.users().get(d.login)?.key!==d.key)throw new ApiError('Неверный логин или пароль.');return{token:d.login,user:this.profile(d.login)}},
+  me(d){return{user:this.profile(d.token)}},logout(){return{}},
+  order(d){const a=this.users(),u=a.get(d.token);
+    if(d.promo){if(!u)throw new ApiError('Чтобы применить промокод, войдите в аккаунт.');if(d.promo!==u.promo)throw new ApiError('Промокод не найден. Проверьте его в личном кабинете.');if(d.type!=='Сборка ПК')throw new ApiError('Этот промокод действует только на сборку ПК.')}
+    let n;do n='NT-'+Math.floor(1000+Math.random()*9000);while(store.getItem(n));
+    write(n,{type:d.type,t:Date.now()});if(u){u.orders.unshift(n);write('nt_demo_users',[...a])}return{n}},
+  status(d){const n=d.n.toUpperCase(),o=/^NT-\d{4}$/.test(n)?read(n,null):null;if(!o)throw new ApiError('Заказ не найден. В демо-версии доступны только заявки, созданные в этом браузере.');return{n,status:stage(o)}}
+};
+const TOKEN=API?'nt_token':'nt_demo_token';
+async function api(action,d={}){
+  const q={...d,action,token:store.getItem(TOKEN)||''};
+  if(!API)return demo[action](q);
+  let r;
+  try{r=await(await fetch(API,{method:'POST',body:JSON.stringify(q),signal:AbortSignal.timeout(45000)})).json()}
+  catch{throw new ApiError('Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.')}
+  if(r.error)throw new ApiError(r.error);
+  return r;
+}
+const fail=e=>e instanceof ApiError?e.message:'Не удалось выполнить действие в этом браузере. Откройте сайт по адресу https://.';
+async function busy(btn,out,fn){
+  if(btn.disabled)return;const t=btn.textContent;btn.disabled=true;btn.textContent='Подождите…';out.textContent='';
+  try{await fn()}catch(e){out.textContent=fail(e)}finally{btn.disabled=false;btn.textContent=t}
+}
 
-function render(){
-  const u=current();
+/* Вход, регистрация, кабинет */
+const dlg=$('#auth'),reqForm=$('#req');
+let user=null;
+function setUser(u){
+  user=u;
   $('#accountBtn').textContent=u?u.name:'Войти';
   $('#promoBtn').textContent=u?'Показать промокод':'Получить промокод';
   $('#guest').hidden=!!u;$('#cab').hidden=!u;
-  dlg.setAttribute('aria-labelledby',u?'cabName':'authT');
+  dlg.setAttribute('aria-labelledby',u?'cabT':'authT');
   if(!u)return;
   $('#cabName').textContent=u.name;$('#cabCode').textContent=u.promo;
-  const list=u.orders.map(n=>{const o=read(n,null),li=document.createElement('li');li.textContent=o?`${n} — ${o.type}. ${stage(o)}`:n;return li});
-  if(!list.length){const li=document.createElement('li');li.textContent='Заявок пока нет. Отправьте первую через форму на сайте.';list.push(li)}
-  $('#orders').replaceChildren(...list);
+  const rows=u.orders.length?u.orders.map(o=>`${o.n} — ${o.type}: ${o.status}`):['Заявок пока нет. Отправьте первую через форму на сайте.'];
+  $('#orders').replaceChildren(...rows.map(t=>{const li=document.createElement('li');li.textContent=t;return li}));
+}
+async function refresh(){
+  if(!store.getItem(TOKEN))return;
+  try{const u=(await api('me')).user;if(!u)store.removeItem(TOKEN);setUser(u)}catch{/* нет связи: оставляем текущий вид */}
 }
 function mode(m){
   $$('[data-auth]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.auth===m));
   $('#loginF').hidden=m!=='login';$('#regF').hidden=m!=='reg';
   $('#authT').textContent=m==='login'?'Вход в кабинет':'Регистрация';$('#authErr').textContent='';
 }
-const open=m=>{menu(false);mode(m);render();dlg.showModal()};
-$('#accountBtn').addEventListener('click',()=>open('login'));
-$('#promoBtn').addEventListener('click',()=>open('reg'));
+const openAuth=m=>{menu(false);mode(m);dlg.showModal();if(user)refresh()};
+$('#accountBtn').addEventListener('click',()=>openAuth('login'));
+$('#promoBtn').addEventListener('click',()=>openAuth('reg'));
 $$('[data-auth]').forEach(b=>b.addEventListener('click',()=>mode(b.dataset.auth)));
 $('[data-close]').addEventListener('click',()=>dlg.close());
 dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});
-
-function authForm(sel,fn){
-  $(sel).addEventListener('submit',async e=>{
-    e.preventDefault();const f=e.target,b=f.querySelector('.btn'),err=$('#authErr');err.textContent='';b.disabled=true;
-    try{const m=await fn(Object.fromEntries(new FormData(f)));if(m)err.textContent=m;else{f.reset();render()}}
-    catch{err.textContent='Не удалось выполнить вход в этом браузере. Откройте сайт по адресу https://.'}
-    finally{b.disabled=false}
+function authForm(sel,action){
+  $(sel).addEventListener('submit',e=>{
+    e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f)),login=d.login.trim().toLowerCase();
+    busy(f.querySelector('.btn'),$('#authErr'),async()=>{
+      if(action==='register'&&!d.name.trim())throw new ApiError('Укажите имя.');
+      if(action==='register'&&d.pass!==d.pass2)throw new ApiError('Пароли не совпадают.');
+      const r=await api(action,{login,key:await passKey(login,d.pass),...(action==='register'?{name:d.name.trim(),email:d.email.trim()}:{})});
+      store.setItem(TOKEN,r.token);f.reset();setUser(r.user);
+    });
   });
 }
-authForm('#regF',async d=>{
-  const login=d.login.trim().toLowerCase(),all=users();
-  if(!d.name.trim())return'Укажите имя.';
-  if(d.pass!==d.pass2)return'Пароли не совпадают.';
-  if(all.has(login))return'Такой логин уже занят.';
-  const salt=random(16);
-  all.set(login,{name:d.name.trim(),salt,hash:await hash(d.pass,salt),promo:'NT25-'+random(3).toUpperCase(),orders:[]});
-  write('nt_users',[...all]);store.setItem('nt_session',login);
-});
-authForm('#loginF',async d=>{
-  const login=d.login.trim().toLowerCase(),u=users().get(login);
-  if(!u||await hash(d.pass,u.salt)!==u.hash)return'Неверный логин или пароль.';
-  store.setItem('nt_session',login);
-});
-$('#logout').addEventListener('click',()=>{store.removeItem('nt_session');reqForm.elements.promo.value='';mode('login');render()});
+authForm('#regF','register');authForm('#loginF','login');
+$('#logout').addEventListener('click',()=>{api('logout').catch(()=>{});store.removeItem(TOKEN);reqForm.elements.promo.value='';mode('login');setUser(null)});
 $('#useCode').addEventListener('click',()=>{
-  const u=current();reqForm.elements.promo.value=u.promo;reqForm.elements.type.value='Сборка ПК';
-  if(!reqForm.elements.name.value)reqForm.elements.name.value=u.name;
+  reqForm.elements.promo.value=user.promo;reqForm.elements.type.value='Сборка ПК';
+  if(!reqForm.elements.name.value)reqForm.elements.name.value=user.name;
   dlg.close();$('#request').scrollIntoView();
 });
 
 /* Заявки и статус */
-const S=['Заявка принята','Диагностика','Согласование цены и срока','Сборка / ремонт','Проверка и тесты','Готово к выдаче'];
-const stage=o=>S[Math.min(Math.floor((Date.now()-o.t)/60000),S.length-1)];
 $$('[data-type]').forEach(a=>a.addEventListener('click',()=>{reqForm.elements.type.value=a.dataset.type}));
 reqForm.addEventListener('submit',e=>{
-  e.preventDefault();
-  const d=Object.fromEntries(new FormData(reqForm)),msg=$('#msg'),u=current();d.promo=d.promo.trim().toUpperCase();
-  if(d.promo){
-    if(!u){msg.textContent='Чтобы применить промокод, войдите в аккаунт.';return}
-    if(d.promo!==u.promo){msg.textContent='Промокод не найден. Проверьте его в личном кабинете.';return}
-    if(d.type!=='Сборка ПК'){msg.textContent='Этот промокод действует только на сборку ПК.';return}
-  }
-  let n;do n='NT-'+Math.floor(1000+Math.random()*9000);while(store.getItem(n));
-  write(n,{...d,status:0,t:Date.now()});
-  if(u){const all=users(),login=store.getItem('nt_session');all.get(login).orders.unshift(n);write('nt_users',[...all])}
-  msg.textContent=`Заявка ${n} принята (демо-режим).${d.promo?' Скидка 25% на сборку применена.':''} Сохраните номер: по нему можно проверить статус заказа на этой странице.`;
-  reqForm.reset();
+  e.preventDefault();const d=Object.fromEntries(new FormData(reqForm)),msg=$('#msg');d.promo=d.promo.trim().toUpperCase();
+  busy(reqForm.querySelector('.btn'),msg,async()=>{
+    const {n}=await api('order',d);
+    msg.textContent=`Заявка ${n} принята${API?'':' (демо-режим)'}.${d.promo?' Скидка 25% на сборку применена.':''} Сохраните номер: по нему можно проверить статус на этой странице.`;
+    reqForm.reset();refresh();
+  });
 });
 $('#chk').addEventListener('submit',e=>{
-  e.preventDefault();const n=$('#num').value.trim().toUpperCase(),o=/^NT-\d{4}$/.test(n)?read(n,null):null;
-  $('#st').textContent=o?`Статус заказа ${n}: ${stage(o)} (демо: этап меняется раз в минуту)`:'Заказ не найден. В демо-версии доступны только заявки, созданные в этом браузере.';
+  e.preventDefault();const st=$('#st');
+  busy(e.target.querySelector('.btn'),st,async()=>{const r=await api('status',{n:$('#num').value.trim()});st.textContent=`${r.n}: ${r.status}${API?'':' (демо: этап меняется раз в минуту)'}`});
 });
 
 /* Кредитный калькулятор: сроки и ставки по образцу compshop.store/credit_calculator (24.12.2026) */
@@ -128,4 +146,4 @@ $('#calcReq').addEventListener('click',()=>{
 });
 
 $('#year').textContent=new Date().getFullYear();
-calc();render();
+calc();refresh();
