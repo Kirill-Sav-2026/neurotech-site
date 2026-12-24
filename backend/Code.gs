@@ -5,6 +5,8 @@
  */
 const SPREADSHEET_ID = 'ВСТАВЬТЕ_ID_ТАБЛИЦЫ';
 const CODES_ID = 'ВСТАВЬТЕ_ID_ТАБЛИЦЫ_ПРОМОКОДОВ'; // таблица «NeuroTech_Промокоды»
+const ADMIN_PASSWORD = 'ВСТАВЬТЕ_ПАРОЛЬ_АДМИНА'; // пароль для логина «Админ». После смены опубликуйте новую версию
+const ADMIN = '@admin'; // внутреннее имя сессии: зарегистрировать такой логин нельзя
 const SESSION = 21600; // вход действует 6 часов
 const SERVICES = {
   'Сборка ПК': 'Сборка ПК',
@@ -13,12 +15,12 @@ const SERVICES = {
   'Для бизнеса': 'Обслуживание техники малого бизнеса'
 };
 
-function doGet() { return out({ ok: true, service: 'NeuroTech', version: 5 }); }
+function doGet() { return out({ ok: true, service: 'NeuroTech', version: 6 }); }
 
 function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
-    const actions = { register: register, login: login, me: me, logout: logout, order: order, status: status, analytics: analytics };
+    const actions = { register: register, login: login, adminLogin: adminLogin, me: me, logout: logout, order: order, status: status, analytics: analytics };
     if (!Object.prototype.hasOwnProperty.call(actions, d.action)) throw new UserError('Неизвестный запрос.');
     return out(actions[d.action](d));
   } catch (err) {
@@ -89,12 +91,13 @@ function open(login) {
 }
 function session(token) {
   const login = token ? CacheService.getScriptCache().get('s:' + sign(String(token))) : null;
-  return login && client(login) ? login : null;
+  return login && (login === ADMIN || client(login)) ? login : null;
 }
 function profile(login) {
+  if (login === ADMIN) return { name: 'Админ', promo: '', promoUsed: false, admin: true, orders: [] };
   const c = client(login), orders = table('Заказы').rows;
   return {
-    name: String(c['Имя']), promo: String(c['Промокод']), promoUsed: codeUsed(String(c['Промокод'])), admin: isAdmin(c),
+    name: String(c['Имя']), promo: String(c['Промокод']), promoUsed: codeUsed(String(c['Промокод'])),
     orders: table('Заявки').rows.filter(r => String(r['Логин клиента']) === login).reverse().slice(0, 20)
       .map(r => ({ n: String(r['№ заявки']), type: String(r['Услуга']), status: requestStatus(r, orders) }))
   };
@@ -144,12 +147,16 @@ function me(d) { const l = session(d.token); return { user: l ? profile(l) : nul
 function logout(d) { if (d.token) CacheService.getScriptCache().remove('s:' + sign(String(d.token))); return { ok: true }; }
 
 /* ---------- Рабочее пространство админа ---------- */
-// Роль назначается вручную: столбец «Роль» на листе «Клиенты», значение «Админ». Через сайт её получить нельзя
-function isAdmin(c) { return !!c && String(c['Роль']).trim().toLowerCase() === 'админ'; }
+function adminLogin(d) {
+  limit('adminLogin', 10, 900);
+  if (ADMIN_PASSWORD.indexOf('ВСТАВЬТЕ') === 0 || String(d.pass) !== ADMIN_PASSWORD) throw new UserError('Неверный логин или пароль.');
+  CacheService.getScriptCache().remove('l:adminLogin');
+  return open(ADMIN);
+}
 function analytics(d) {
   const login = session(d.token);
   if (!login) throw new UserError('Вход устарел. Войдите в аккаунт ещё раз.');
-  if (!isAdmin(client(login))) throw new UserError('Этот раздел доступен только администратору.');
+  if (login !== ADMIN) throw new UserError('Этот раздел доступен только администратору.');
   limit('analytics', 60, 600);
   const filled = name => { const t = table(name); return t.rows.filter(r => r[t.head[0]] !== ''); };
   return { competitors: filled('Конкуренты'), market: filled('Рынок'), prices: filled('Услуги и цены') };
@@ -177,7 +184,7 @@ function order(d) {
       '№ заявки': n, 'Дата': new Date(), 'Клиент': text(name), 'Контакт': text(phone + (c ? ', ' + c['Почта'] : '')),
       'Тип клиента': type === 'Для бизнеса' ? 'Малый бизнес' : 'Частный клиент', 'Устройство': type === 'Сборка ПК' ? 'ПК' : text(str((d.details || {})['Устройство'], 100, 'устройство')),
       'Услуга': SERVICES[type], 'Описание проблемы': text(type + (about ? ': ' + about : '')), 'Источник': 'Сайт', 'Статус': 'Новая',
-      'Комментарий': promo ? 'Промокод ' + promo + ': скидка 25% на работу по сборке' : '', 'Логин клиента': login ? text(login) : ''
+      'Комментарий': promo ? 'Промокод ' + promo + ': скидка 25% на работу по сборке' : '', 'Логин клиента': c ? text(login) : ''
     });
     try { saveDetails(n, type, d, promo); } catch (err) { console.error(err.stack || err); } // заявка важнее подробностей
     if (promo) useCode(promo, c, n);

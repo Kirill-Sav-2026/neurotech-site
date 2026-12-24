@@ -17,7 +17,7 @@ const API=window.NT_API||'';
 document.documentElement.dataset.mode=API?'live':'demo';
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const random=n=>hex(crypto.getRandomValues(new Uint8Array(n)));
-// Сам пароль браузер не покидает: отправляется только вычисленный из него ключ
+// Пароль клиента браузер не покидает: отправляется только вычисленный из него ключ
 async function passKey(login,pass){
   const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pass),'PBKDF2',false,['deriveBits']);
   return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('neurotech:'+login),iterations:210000},k,256));
@@ -33,6 +33,7 @@ const demo={
   register(d){const a=this.users();if(a.has(d.login))throw new ApiError('Эта почта уже зарегистрирована. Войдите в аккаунт.');
     a.set(d.login,{name:d.name,email:d.email,key:d.key,promo:'NT25-'+random(3).toUpperCase(),orders:[]});write('nt_demo_users',[...a]);return{token:d.login,user:this.profile(d.login)}},
   login(d){if(this.users().get(d.login)?.key!==d.key)throw new ApiError('Неверная почта или пароль.');return{token:d.login,user:this.profile(d.login)}},
+  adminLogin(){throw new ApiError('В демо-режиме вход администратора недоступен.')},
   me(d){return{user:this.profile(d.token)}},logout(){return{}},
   order(d){const a=this.users(),u=a.get(d.token);
     if(d.promo){if(!u)throw new ApiError('Чтобы применить промокод, войдите в аккаунт.');if(d.promo!==u.promo)throw new ApiError('Промокод не найден. Проверьте его в личном кабинете.');if(d.type!=='Сборка ПК')throw new ApiError('Этот промокод действует только на сборку ПК.');if(u.used)throw new ApiError('Этот промокод уже использован.');u.used=true}
@@ -47,7 +48,7 @@ async function api(action,d={}){
   let r;
   try{r=await(await fetch(API,{method:'POST',body:JSON.stringify(q),signal:AbortSignal.timeout(45000)})).json()}
   catch{throw new ApiError('Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.')}
-  if(r.error)throw new ApiError({'Такой логин уже занят.':'Эта почта уже зарегистрирована. Войдите в аккаунт.','Неверный логин или пароль.':'Неверная почта или пароль.'}[r.error]||r.error);
+  if(r.error)throw new ApiError({'Такой логин уже занят.':'Эта почта уже зарегистрирована. Войдите в аккаунт.','Неверный логин или пароль.':action==='adminLogin'?r.error:'Неверная почта или пароль.'}[r.error]||r.error);
   return r;
 }
 const fail=e=>e instanceof ApiError?e.message:'Не удалось выполнить действие в этом браузере. Откройте сайт по адресу https://.';
@@ -74,12 +75,13 @@ function setUser(u){
   user=u;
   $('#accountBtn').textContent=u?u.name:'Войти';
   $('#promoBtn').textContent=u?'Показать промокод':'Получить промокод';
+  $('#promoBtn').hidden=!!u?.admin;
   $('#guest').hidden=!!u;$('#cab').hidden=!u;
   dlg.setAttribute('aria-labelledby',u?'cabT':'authT');
   if(calcCode&&(calcCode!==u?.promo||u.promoUsed))setCode('');
   route();
   if(!u)return;
-  $('#codeBox').hidden=!u.promo||u.promoUsed;$('#usedCode').hidden=!u.promoUsed;$('#usedCode').textContent=`Промокод ${u.promo} уже использован в заявке.`;$('#noCode').hidden=!!u.promo;
+  $('#codeBox').hidden=!u.promo||u.promoUsed;$('#usedCode').hidden=!u.promoUsed;$('#usedCode').textContent=`Промокод ${u.promo} уже использован в заявке.`;$('#noCode').hidden=!!u.promo||!!u.admin;
   $('#cabName').textContent=u.name;$('#cabCode').textContent=u.promo;
   const rows=u.orders.length?u.orders.map(o=>`${o.n} — ${o.type}: ${o.status}`):['Заявок пока нет. Отправьте первую через форму на сайте.'];
   $('#orders').replaceChildren(...rows.map(t=>{const li=document.createElement('li');li.textContent=t;return li}));
@@ -105,8 +107,10 @@ function authForm(sel,action){
     busy(f.querySelector('.btn'),$('#authErr'),async()=>{
       if(action==='register'&&!d.name.trim())throw new ApiError('Укажите имя.');
       if(action==='register'&&d.pass!==d.pass2)throw new ApiError('Пароли не совпадают.');
+      const admin=action==='login'&&email==='админ';
+      if(!admin&&!email.includes('@'))throw new ApiError('Введите почту полностью, например name@example.com.');
       const login=await emailLogin(email);
-      const r=await api(action,{login,key:await passKey(login,d.pass),...(action==='register'?{name:d.name.trim(),email}:{})});
+      const r=admin?await api('adminLogin',{pass:d.pass}):await api(action,{login,key:await passKey(login,d.pass),...(action==='register'?{name:d.name.trim(),email}:{})});
       store.setItem(TOKEN,r.token);f.reset();setUser(r.user);
       if(r.user.admin){dlg.close();location.hash='desk'}
       if(action==='register'&&r.user.promo){$('#giftCode').textContent=r.user.promo;$('#copyCode').textContent='Скопировать';dlg.close();$('#gift').showModal()}
