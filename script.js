@@ -1,0 +1,11 @@
+const $=s=>document.querySelector(s);
+$('#req').addEventListener('submit',e=>{e.preventDefault();
+const d=Object.fromEntries(new FormData(e.target));
+const n='NT-'+Math.floor(1000+Math.random()*9000);
+localStorage.setItem(n,JSON.stringify({...d,status:0,t:Date.now()}));
+$('#msg').textContent='Заявка '+n+' принята (демо-режим). Сохраните номер: по нему можно проверить статус ниже.';e.target.reset();});
+const S=['Заявка принята','Диагностика','Согласование цены и срока','Сборка / ремонт','Проверка и тесты','Готово к выдаче'];
+$('#chk').addEventListener('submit',e=>{e.preventDefault();
+const n=$('#num').value.trim().toUpperCase(),r=localStorage.getItem(n);
+$('#st').textContent=r?'Статус заказа '+n+': '+S[Math.min(Math.floor((Date.now()-JSON.parse(r).t)/60000),S.length-1)]+' (демо: этап меняется раз в минуту)':'Заказ не найден. В демо-версии доступны только заявки, созданные в этом браузере.';});
+$('#year').textContent=new Date().getFullYear();
