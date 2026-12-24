@@ -13,12 +13,12 @@ const SERVICES = {
   'Для бизнеса': 'Обслуживание техники малого бизнеса'
 };
 
-function doGet() { return out({ ok: true, service: 'NeuroTech', version: 4 }); }
+function doGet() { return out({ ok: true, service: 'NeuroTech', version: 5 }); }
 
 function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
-    const actions = { register: register, login: login, me: me, logout: logout, order: order, status: status };
+    const actions = { register: register, login: login, me: me, logout: logout, order: order, status: status, analytics: analytics };
     if (!Object.prototype.hasOwnProperty.call(actions, d.action)) throw new UserError('Неизвестный запрос.');
     return out(actions[d.action](d));
   } catch (err) {
@@ -94,7 +94,7 @@ function session(token) {
 function profile(login) {
   const c = client(login), orders = table('Заказы').rows;
   return {
-    name: String(c['Имя']), promo: String(c['Промокод']), promoUsed: codeUsed(String(c['Промокод'])),
+    name: String(c['Имя']), promo: String(c['Промокод']), promoUsed: codeUsed(String(c['Промокод'])), admin: isAdmin(c),
     orders: table('Заявки').rows.filter(r => String(r['Логин клиента']) === login).reverse().slice(0, 20)
       .map(r => ({ n: String(r['№ заявки']), type: String(r['Услуга']), status: requestStatus(r, orders) }))
   };
@@ -142,6 +142,18 @@ function login(d) {
 }
 function me(d) { const l = session(d.token); return { user: l ? profile(l) : null }; }
 function logout(d) { if (d.token) CacheService.getScriptCache().remove('s:' + sign(String(d.token))); return { ok: true }; }
+
+/* ---------- Рабочее пространство админа ---------- */
+// Роль назначается вручную: столбец «Роль» на листе «Клиенты», значение «Админ». Через сайт её получить нельзя
+function isAdmin(c) { return !!c && String(c['Роль']).trim().toLowerCase() === 'админ'; }
+function analytics(d) {
+  const login = session(d.token);
+  if (!login) throw new UserError('Вход устарел. Войдите в аккаунт ещё раз.');
+  if (!isAdmin(client(login))) throw new UserError('Этот раздел доступен только администратору.');
+  limit('analytics', 60, 600);
+  const filled = name => { const t = table(name); return t.rows.filter(r => r[t.head[0]] !== ''); };
+  return { competitors: filled('Конкуренты'), market: filled('Рынок'), prices: filled('Услуги и цены') };
+}
 
 /* ---------- Заявки и статус ---------- */
 function order(d) {

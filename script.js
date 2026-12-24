@@ -56,6 +56,17 @@ async function busy(btn,out,fn){
   try{await fn()}catch(e){out.textContent=fail(e)}finally{btn.disabled=false;btn.textContent=t}
 }
 
+/* Рабочее пространство: адрес #desk, открывается только админу. Права проверяет сервер, данных анализа в коде сайта нет */
+function route(){
+  const on=location.hash==='#desk'&&!!user?.admin;
+  $('#main').hidden=on;$('#desk').hidden=!on;
+  if(on){$('#deskName').textContent=user.name;scrollTo(0,0)}else clearDesk();
+}
+addEventListener('hashchange',()=>{
+  route();if(location.hash==='#desk'){if(!user)openAuth('login');return}
+  if(location.hash.length>1)document.getElementById(location.hash.slice(1))?.scrollIntoView();else scrollTo(0,0);
+});
+
 /* Вход, регистрация, кабинет */
 const dlg=$('#auth'),reqForm=$('#req');
 let user=null;
@@ -66,6 +77,7 @@ function setUser(u){
   $('#guest').hidden=!!u;$('#cab').hidden=!u;
   dlg.setAttribute('aria-labelledby',u?'cabT':'authT');
   if(calcCode&&(calcCode!==u?.promo||u.promoUsed))setCode('');
+  route();
   if(!u)return;
   $('#codeBox').hidden=!u.promo||u.promoUsed;$('#usedCode').hidden=!u.promoUsed;$('#usedCode').textContent=`Промокод ${u.promo} уже использован в заявке.`;$('#noCode').hidden=!!u.promo;
   $('#cabName').textContent=u.name;$('#cabCode').textContent=u.promo;
@@ -82,7 +94,7 @@ function mode(m){
   $('#authT').textContent=m==='login'?'Вход в кабинет':'Регистрация';$('#authErr').textContent='';
 }
 const openAuth=m=>{menu(false);mode(m);dlg.showModal();if(user)refresh()};
-$('#accountBtn').addEventListener('click',()=>openAuth('login'));
+$('#accountBtn').addEventListener('click',()=>{if(user?.admin&&$('#desk').hidden)location.hash='desk';else openAuth('login')});
 $('#promoBtn').addEventListener('click',()=>openAuth('reg'));
 $$('[data-auth]').forEach(b=>b.addEventListener('click',()=>mode(b.dataset.auth)));
 $$('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
@@ -96,12 +108,13 @@ function authForm(sel,action){
       const login=await emailLogin(email);
       const r=await api(action,{login,key:await passKey(login,d.pass),...(action==='register'?{name:d.name.trim(),email}:{})});
       store.setItem(TOKEN,r.token);f.reset();setUser(r.user);
+      if(r.user.admin){dlg.close();location.hash='desk'}
       if(action==='register'&&r.user.promo){$('#giftCode').textContent=r.user.promo;$('#copyCode').textContent='Скопировать';dlg.close();$('#gift').showModal()}
     });
   });
 }
 authForm('#regF','register');authForm('#loginF','login');
-$('#logout').addEventListener('click',()=>{api('logout').catch(()=>{});store.removeItem(TOKEN);reqForm.elements.promo.value='';if(quote?.code)setQuote(null);mode('login');setUser(null)});
+$('#logout').addEventListener('click',()=>{api('logout').catch(()=>{});store.removeItem(TOKEN);if(location.hash==='#desk')history.replaceState(null,'',location.pathname);reqForm.elements.promo.value='';if(quote?.code)setQuote(null);mode('login');setUser(null)});
 $('#copyCode').addEventListener('click',async e=>{
   const b=e.currentTarget;
   try{await navigator.clipboard.writeText(user.promo);b.textContent='Скопировано'}catch{getSelection().selectAllChildren($('#giftCode'));b.textContent='Код выделен, скопируйте его'}
@@ -211,4 +224,5 @@ $('#calcReq').addEventListener('click',()=>{
 });
 
 $('#year').textContent=new Date().getFullYear();
-calc();syncType();refresh();
+calc();syncType();
+refresh().then(()=>{if(location.hash==='#desk'&&!user)openAuth('login')});

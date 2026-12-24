@@ -3,7 +3,7 @@
 <title>NeuroTech — сборка и ремонт ПК в Ростове-на-Дону</title>
 <meta name="description" content="NeuroTech: сборка компьютеров под задачу, диагностика и ремонт ПК и ноутбуков. Цена и условия — письменно до начала работ, статус заказа онлайн.">
 <meta name="theme-color" content="#000000"><link rel="icon" href="assets/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap"><link rel="stylesheet" href="style.css?v=6"></head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap"><link rel="stylesheet" href="style.css?v=7"></head><body>
 <a class="skip" href="#main">К содержанию</a>
 <header><div class="wrap"><a class="logo" href="#"><img src="assets/logo.svg" alt="NeuroTech" width="165" height="44"></a>
 <nav id="nav" aria-label="Основное меню"><a href="#services">Услуги</a><a href="#promo">Акции</a><a href="#calc">Калькулятор</a><a href="#status">Статус заказа</a><a href="#faq">Вопросы</a><a href="#contacts">Контакты</a></nav>
@@ -80,6 +80,16 @@
 <dl class="contacts"><div><dt>Адрес</dt><dd>Ростов-на-Дону, Нейронный проспект, 24, офис 7</dd></div><div><dt>Телефон</dt><dd>+7 (863) 000-24-07</dd></div><div><dt>Почта</dt><dd>hello@neurotech.example</dd></div><div><dt>Режим работы</dt><dd>Пн–Пт 10:00–20:00<br>Сб 11:00–18:00, Вс — выходной</dd></div></dl>
 <p class="note">NeuroTech — учебный бизнес-проект. Контакты вымышленные, реальных заказов сайт не принимает.</p></div></div></section>
 </main>
+<section id="desk" aria-labelledby="deskT" hidden><div class="wrap">
+<div class="desk-top"><div><h1 id="deskT">Рабочее <span>пространство</span></h1><p class="sub">Администратор: <span id="deskName"></span></p></div><a class="btn o small" href="#">На сайт</a></div>
+<div class="plate"><h2>Анализ конкурентов</h2><p class="sub">Цены сервисов по ремонту и сборке ПК в Ростове-на-Дону и сравнение с нашим прайсом.</p>
+<div class="actions"><button class="btn" type="button" id="runA">Запустить анализ</button><button class="btn o" type="button" id="csvA" hidden>Скачать CSV</button></div><p class="note" id="stA" role="status">Кнопка берёт свежие данные из таблицы проекта и заново считает показатели.</p></div>
+<div id="outA" hidden>
+<h2>Итог <span>по ценам</span></h2><p class="sub">Медиана — цена посередине: половина сервисов дешевле, половина дороже.</p><div class="kpis" id="kpiA"></div>
+<div class="plate"><h3>Цены по сервисам</h3><div class="seg seg4" id="segA" role="group" aria-label="Услуга"></div><div class="bars" id="barsA"></div><p class="note" id="noteA"></p></div>
+<div class="two"><div class="plate"><h3>Выводы</h3><ul id="findA"></ul></div><div class="plate"><h3>Следующие шаги</h3><ul id="nextA"></ul></div></div>
+<h2>Карточки <span>конкурентов</span></h2><p class="sub" id="dateA"></p><div class="tbl" tabindex="0" role="region" aria-label="Таблица конкурентов"><table><thead></thead><tbody id="tabA"></tbody></table></div>
+<h2>Рынок <span>в цифрах</span></h2><div class="kpis" id="mktA"></div></div></div></section>
 <footer><div class="wrap">© <span id="year"></span> NeuroTech · Учебный проект · Ростов-на-Дону</div></footer>
 <dialog id="auth" aria-labelledby="authT"><button class="x" type="button" data-close aria-label="Закрыть">×</button>
 <div id="guest"><h2 id="authT">Вход в кабинет</h2><div class="seg" role="group" aria-label="Вход или регистрация"><button type="button" data-auth="login" aria-pressed="true">Вход</button><button type="button" data-auth="reg" aria-pressed="false">Регистрация</button></div>
@@ -93,4 +103,4 @@
 <dialog id="gift" aria-labelledby="giftT"><button class="x" type="button" data-close aria-label="Закрыть">×</button><h2 id="giftT">Аккаунт создан. Ваш промокод на −25%</h2>
 <div class="code"><p>Скидка на работу по сборке ПК</p><b id="giftCode"></b><button class="btn o small" type="button" id="copyCode">Скопировать</button></div>
 <p>Код действует на одну заявку. В калькуляторе его можно вводить сколько угодно раз. Он сохранён в личном кабинете.</p><button class="btn" type="button" data-usecalc>Рассчитать со скидкой</button></dialog>
-<script src="config.js?v=7"></script><script src="script.js?v=6"></script></body></html>
+<script src="config.js?v=7"></script><script src="admin.js?v=1"></script><script src="script.js?v=7"></script></body></html>
