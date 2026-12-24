@@ -173,6 +173,23 @@ reqForm.addEventListener('submit',e=>{
     reqForm.reset();refresh();
   });
 });
+/* Написать нам: сообщение попадает в те же листы, что и заявки, с типом «Вопрос» */
+$$('[data-write]').forEach(b=>b.addEventListener('click',()=>{
+  menu(false);$('#writeMsg').textContent='';const f=$('#writeF').elements;if(user&&!user.admin&&!f.name.value)f.name.value=user.name;$('#write').showModal();
+}));
+$('#writeF').addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f)),out=$('#writeMsg');
+  busy(f.querySelector('.btn'),out,async()=>{
+    const send=(type,text)=>api('order',{name:d.name,phone:d.phone,type,text,comment:text,promo:''});
+    let r;
+    try{r=await send('Вопрос',d.text.trim())}
+    catch(err){ // скрипт до версии 7 не знает тип «Вопрос»
+      if(err.message!=='Выберите тип заявки.')throw err;
+      r=await send('Ремонт / диагностика','Вопрос через «Написать нам»: '+d.text.trim());
+    }
+    f.reset();out.textContent=`Сообщение отправлено${API?'':' (демо-режим)'}, номер ${r.n}. По нему можно проверить статус на сайте.`;refresh();
+  });
+});
 $('#chk').addEventListener('submit',e=>{
   e.preventDefault();const st=$('#st');
   busy(e.target.querySelector('.btn'),st,async()=>{const r=await api('status',{n:$('#num').value.trim()});st.textContent=`${r.n}: ${r.status}${API?'':' (демо: этап меняется раз в минуту)'}`});

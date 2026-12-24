@@ -12,10 +12,11 @@ const SERVICES = {
   'Сборка ПК': 'Сборка ПК',
   'Ремонт / диагностика': 'Диагностика',
   'Апгрейд': 'Ремонт и замена комплектующих',
-  'Для бизнеса': 'Обслуживание техники малого бизнеса'
+  'Для бизнеса': 'Обслуживание техники малого бизнеса',
+  'Вопрос': 'Консультация' // кнопка «Написать нам»
 };
 
-function doGet() { return out({ ok: true, service: 'NeuroTech', version: 6 }); }
+function doGet() { return out({ ok: true, service: 'NeuroTech', version: 7 }); }
 
 function doPost(e) {
   try {
@@ -164,7 +165,7 @@ function analytics(d) {
 
 /* ---------- Заявки и статус ---------- */
 function order(d) {
-  const name = str(d.name, 60, 'имя', true), phone = str(d.phone, 30, 'телефон', true), about = str(d.text, 1000, 'описание');
+  const name = str(d.name, 60, 'имя', true), phone = str(d.phone, 100, 'контакт', true), about = str(d.text, 1000, 'описание');
   const promo = str(d.promo, 20, 'промокод').toUpperCase(), type = String(d.type);
   if (!Object.prototype.hasOwnProperty.call(SERVICES, type)) throw new UserError('Выберите тип заявки.');
   const login = session(d.token), c = login ? client(login) : null;
