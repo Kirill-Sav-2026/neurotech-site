@@ -13,7 +13,7 @@ const SERVICES = {
   'Для бизнеса': 'Обслуживание техники малого бизнеса'
 };
 
-function doGet() { return out({ ok: true, service: 'NeuroTech', version: 2 }); }
+function doGet() { return out({ ok: true, service: 'NeuroTech', version: 3 }); }
 
 function doPost(e) {
   try {
@@ -94,7 +94,7 @@ function session(token) {
 function profile(login) {
   const c = client(login), orders = table('Заказы').rows;
   return {
-    name: String(c['Имя']), promo: String(c['Промокод']),
+    name: String(c['Имя']), promo: String(c['Промокод']), promoUsed: codeUsed(String(c['Промокод'])),
     orders: table('Заявки').rows.filter(r => String(r['Логин клиента']) === login).reverse().slice(0, 20)
       .map(r => ({ n: String(r['№ заявки']), type: String(r['Услуга']), status: requestStatus(r, orders) }))
   };
@@ -106,6 +106,17 @@ function issueCode(login, email) {
   const o = Object.assign({}, t.rows[i], { 'Статус': 'Выдан', 'Логин клиента': text(login), 'Почта клиента': text(email), 'Дата выдачи': new Date() });
   t.sheet.getRange(i + 2, 1, 1, t.head.length).setValues([t.head.map(h => o[h])]);
   return String(o['Промокод']);
+}
+// Код одноразовый. Чтобы вернуть его клиенту, поставьте статус «Выдан» в таблице промокодов
+function codeUsed(code) {
+  return !!code && table('Промокоды', CODES_ID).rows.some(r => String(r['Промокод']) === code && String(r['Статус']) === 'Использован');
+}
+function useCode(code, c, n) {
+  const t = table('Промокоды', CODES_ID), i = t.rows.findIndex(r => String(r['Промокод']) === code);
+  const o = Object.assign({ 'Промокод': code, 'Скидка': 0.25, 'Логин клиента': text(String(c['Логин'])), 'Почта клиента': text(String(c['Почта'])) },
+    i < 0 ? {} : t.rows[i], { 'Статус': 'Использован', '№ заявки': n });
+  if (i < 0) append(t, o); // код выдан до появления таблицы
+  else t.sheet.getRange(i + 2, 1, 1, t.head.length).setValues([t.head.map(h => o[h])]);
 }
 function register(d) {
   const login = loginName(d.login), name = str(d.name, 60, 'имя', true), email = str(d.email, 100, 'почта', true), key = passKey(d.key);
@@ -146,6 +157,7 @@ function order(d) {
   }
   return locked(() => {
     limit('order', 60, 3600);
+    if (promo && codeUsed(promo)) throw new UserError('Этот промокод уже использован.');
     const t = table('Заявки');
     const last = t.rows.reduce((m, r) => Math.max(m, Number((String(r['№ заявки']).match(/\d+/) || [0])[0])), 0);
     const n = 'З-' + String(last + 1).padStart(4, '0');
@@ -155,6 +167,7 @@ function order(d) {
       'Услуга': SERVICES[type], 'Описание проблемы': text(type + (about ? ': ' + about : '')), 'Источник': 'Сайт', 'Статус': 'Новая',
       'Комментарий': promo ? 'Промокод ' + promo + ': скидка 25% на работу по сборке' : '', 'Логин клиента': login ? text(login) : ''
     });
+    if (promo) useCode(promo, c, n);
     return { n: n };
   });
 }
