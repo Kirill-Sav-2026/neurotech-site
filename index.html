@@ -2,14 +2,29 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NeuroTech — сборка и ремонт ПК в Ростове-на-Дону</title>
 <meta name="description" content="NeuroTech: сборка компьютеров под задачу, диагностика и ремонт ПК и ноутбуков. Цена и условия — письменно до начала работ, статус заказа онлайн.">
-<meta name="theme-color" content="#000000"><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="style.css"></head><body>
-<header><div class="wrap"><a href="#"><img src="assets/logo.svg" alt="NeuroTech"></a>
-<nav><a href="#services">Услуги</a><a href="#how">Как работаем</a><a href="#guarantee">Гарантия</a><a href="#status">Статус заказа</a><a href="#faq">FAQ</a><a href="#contacts">Контакты</a></nav>
-<a class="btn" href="#request">Оставить заявку</a></div></header>
-<main>
-<div class="hero"><div class="wrap"><h1>Сборка и ремонт ПК, <span>понятные</span> с первого дня</h1>
+<meta name="theme-color" content="#000000"><link rel="icon" href="assets/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap"><link rel="stylesheet" href="style.css?v=2"></head><body>
+<a class="skip" href="#main">К содержанию</a>
+<header><div class="wrap"><a class="logo" href="#"><img src="assets/logo.svg" alt="NeuroTech" width="165" height="44"></a>
+<nav id="nav" aria-label="Основное меню"><a href="#services">Услуги</a><a href="#promo">Акции</a><a href="#calc">Калькулятор</a><a href="#status">Статус заказа</a><a href="#faq">Вопросы</a><a href="#contacts">Контакты</a></nav>
+<div class="head-actions"><button class="btn small" id="accountBtn" type="button">Войти</button><button class="burger" id="burger" type="button" aria-label="Меню" aria-expanded="false" aria-controls="nav"><i></i><i></i></button></div></div></header>
+<main id="main">
+<div class="hero"><div class="wrap hero-grid"><div><h1>Сборка и ремонт ПК, <span>понятные</span> с первого дня</h1>
 <p>Цена и условия согласуются письменно до начала работ, статус заказа виден онлайн. Для частных клиентов и малого бизнеса в Ростове-на-Дону.</p>
-<a class="btn" href="#request">Оставить заявку</a><a class="btn o" href="#how">Как мы работаем</a></div></div>
+<div class="actions"><a class="btn" href="#request">Оставить заявку</a><a class="btn o" href="#calc">Рассчитать платёж</a></div></div>
+<svg class="pc" viewBox="0 0 440 420" aria-hidden="true">
+<defs><g id="fan"><circle r="42" class="ln"/><g class="blades"><path d="M0-8C6-30 24-34 30-24 22-20 14-10 8 0Z"/><path d="M0-8C6-30 24-34 30-24 22-20 14-10 8 0Z" transform="rotate(72)"/><path d="M0-8C6-30 24-34 30-24 22-20 14-10 8 0Z" transform="rotate(144)"/><path d="M0-8C6-30 24-34 30-24 22-20 14-10 8 0Z" transform="rotate(216)"/><path d="M0-8C6-30 24-34 30-24 22-20 14-10 8 0Z" transform="rotate(288)"/></g><circle r="9" class="hub"/></g></defs>
+<rect x="70" y="20" width="300" height="370" rx="20" class="case"/><rect x="86" y="36" width="268" height="338" rx="10" class="ln dim"/>
+<path class="trace" d="M150 130H112V250H150M196 92V60H240M230 130H256V200H230M190 170V214H150V236"/>
+<path class="pulse" pathLength="100" d="M150 130H112V250H150"/><path class="pulse p2" pathLength="100" d="M230 130H256V200H230"/><path class="pulse p3" pathLength="100" d="M190 170V214H150V236"/>
+<rect x="150" y="92" width="80" height="78" rx="8" class="chip"/><path class="n" d="M176 148V114l28 34V114"/>
+<path class="ln" d="M240 60h14v52h-14z"/><rect x="104" y="240" width="152" height="48" rx="8" class="chip"/><path class="ln dim" d="M118 256h70M118 272h50"/><circle cx="228" cy="264" r="13" class="ln"/>
+<rect x="104" y="312" width="152" height="44" rx="8" class="ln dim"/><circle cx="122" cy="334" r="4" class="led"/>
+<use href="#fan" x="307" y="92"/><use href="#fan" x="307" y="196"/><use href="#fan" x="307" y="300"/>
+<path d="M100 390v12h40v-12M300 390v12h40v-12" class="ln dim"/></svg></div></div>
+<section id="promo"><div class="wrap"><h2>Акции для <span>новых клиентов</span></h2><p class="sub">Две скидки: на первое обслуживание и на сборку ПК.</p>
+<div class="offers"><article class="offer fill"><strong>−40%</strong><div><h3>Первое обслуживание — скидка 40%</h3><p>Для тех, кто обращается к нам впервые.</p><a class="btn dark" href="#request" data-type="Ремонт / диагностика">Записаться</a></div></article>
+<article class="offer"><strong>−25%</strong><div><h3>25% скидка на сборку ПК по промокоду при регистрации на сайте</h3><p id="promoText">Создайте аккаунт — персональный промокод появится в личном кабинете. Скидка действует на работу по сборке, без стоимости комплектующих.</p><button class="btn" type="button" id="promoBtn">Получить промокод</button></div></article></div></div></section>
 <section id="why"><div class="wrap"><h2>Почему <span>NeuroTech</span></h2><p class="sub">Мы убираем главные страхи клиента: «развод», скрытые доплаты и молчание сервиса.</p>
 <div class="grid">
 <div class="card"><h3>Цена до работ</h3><p>Смета с диапазоном и обоснованием. Работы начинаются только после вашего согласия.</p></div>
@@ -36,8 +51,14 @@
 <section id="guarantee"><div class="wrap two"><div><h2><span>Гарантия</span> и условия</h2><p class="sub">Всё, что важно знать до обращения.</p>
 <p>Срок гарантии зависит от вида работ и указывается в договоре. Диапазон цены на сайте не является публичной офертой — итоговая стоимость называется после диагностики и фиксируется до начала ремонта. Изменение стоимости возможно только с вашего согласия.</p></div>
 <div class="card"><h3>Прайс-ориентиры</h3><p>Диагностика, сборка, чистка, замена комплектующих — диапазоны цен будут опубликованы здесь после утверждения экономистами проекта.</p></div></div></section>
+<section id="calc"><div class="wrap"><h2>Калькулятор <span>кредитной программы</span></h2><p class="sub">Узнайте примерный ежемесячный платёж за новый компьютер.</p>
+<div class="calc plate"><div class="calc-in"><div class="seg" role="group" aria-label="Программа"><button type="button" data-mode="inst" aria-pressed="true">Рассрочка</button><button type="button" data-mode="credit" aria-pressed="false">Кредит</button></div>
+<label for="sum">Сумма, ₽</label><input id="sum" inputmode="numeric" autocomplete="off" value="100 000" aria-describedby="sumNote"><p class="note" id="sumNote">Максимальная сумма — 500 000 ₽</p>
+<label for="term">Срок: <output id="termOut" for="term"></output></label><input id="term" type="range" min="0" max="12" step="1" value="0"><div class="ends"><span id="tMin"></span><span id="tMax"></span></div></div>
+<div class="calc-out" aria-live="polite"><p>Ежемесячный платёж</p><b id="pay"></b><dl><div><dt id="rateL"></dt><dd id="rate"></dd></div><div><dt>Сумма к выплате</dt><dd id="total"></dd></div><div><dt>Переплата</dt><dd id="over"></dd></div></dl><a class="btn" href="#request" id="calcReq">Заявка с этим расчётом</a></div></div>
+<p class="note legal">Расчёт предварительный, носит информационный характер и не является публичной офертой. Ставки ориентировочные, окончательные условия определяет банк.</p></div></section>
 <section id="status"><div class="wrap"><h2>Статус <span>заказа</span></h2><p class="sub">Введите номер заказа. Это демо-версия для учебного проекта.</p>
-<form id="chk"><input id="num" placeholder="Например, NT-1234" required><button class="btn">Проверить</button></form><p id="st"></p></div></section>
+<form id="chk" class="inline"><input id="num" aria-label="Номер заказа" placeholder="Например, NT-1234" required><button class="btn">Проверить</button></form><p id="st" role="status"></p></div></section>
 <section id="faq"><div class="wrap"><h2>Частые <span>вопросы</span></h2><p class="sub">Коротко о главном.</p>
 <details><summary>Сколько стоит ремонт или сборка?</summary><p>Цена зависит от задачи и комплектующих. После диагностики вы получаете смету, и работы начинаются только после согласования.</p></details>
 <details><summary>Что, если я откажусь от ремонта?</summary><p>Вы вправе отказаться до начала работ и забрать устройство. Условия, включая стоимость диагностики, мы называем заранее.</p></details>
@@ -45,14 +66,21 @@
 <details><summary>Можно ли собрать ПК по моей конфигурации?</summary><p>Да. Согласуем конфигурацию, цвет, корпус и подсветку до начала работ.</p></details>
 <details><summary>Какая гарантия?</summary><p>Срок и порядок обращения закрепляются в договоре и гарантийном талоне по видам работ.</p></details>
 <details><summary>Работаете ли вы с организациями?</summary><p>Да, принимаем заявки от малого бизнеса, документы оформляются по запросу.</p></details></div></section>
-<section id="request"><div class="wrap two"><div><h2>Оставьте <span>заявку</span></h2><p class="sub">Опишите задачу — мы свяжемся в течение рабочего дня.</p>
-<form id="req"><input name="name" placeholder="Имя" required><input name="phone" type="tel" placeholder="Телефон" required>
-<select name="type"><option>Сборка ПК</option><option>Ремонт / диагностика</option><option>Апгрейд</option><option>Для бизнеса</option></select>
-<textarea name="text" rows="4" placeholder="Что случилось или какой ПК нужен?"></textarea>
-<label class="note"><input type="checkbox" required style="width:auto"> Согласен на обработку персональных данных</label><button class="btn">Отправить</button></form><p id="msg"></p></div>
-<div id="contacts"><h2><span>Контакты</span></h2><p class="sub">Ростов-на-Дону</p>
-<p>Адрес: <i>будет указан после выбора помещения</i></p><p>Телефон: <i>будет указан</i></p><p>Режим работы: <i>будет утверждён</i></p>
-<p class="note" style="margin-top:16px">NeuroTech — учебный бизнес-проект команды из 6 человек. Реальных заказов сайт не принимает.</p></div></div></section>
+<section id="request"><div class="wrap two"><div class="plate"><h2>Оставьте <span>заявку</span></h2><p class="sub">Опишите задачу — мы свяжемся в течение рабочего дня.</p>
+<form id="req"><input name="name" aria-label="Имя" autocomplete="name" placeholder="Имя" required><input name="phone" type="tel" aria-label="Телефон" autocomplete="tel" placeholder="Телефон" required>
+<select name="type" aria-label="Тип заявки"><option>Сборка ПК</option><option>Ремонт / диагностика</option><option>Апгрейд</option><option>Для бизнеса</option></select>
+<input name="promo" aria-label="Промокод" autocomplete="off" placeholder="Промокод на сборку ПК, если есть">
+<textarea name="text" aria-label="Описание задачи" rows="4" placeholder="Что случилось или какой ПК нужен?"></textarea>
+<label class="note check"><input type="checkbox" required> Согласен на обработку персональных данных</label><button class="btn">Отправить</button></form><p id="msg" role="status"></p></div>
+<div id="contacts" class="plate"><h2><span>Контакты</span></h2><p class="sub">Приходите с устройством или напишите заранее.</p>
+<dl class="contacts"><div><dt>Адрес</dt><dd>Ростов-на-Дону, Нейронный проспект, 24, офис 7</dd></div><div><dt>Телефон</dt><dd>+7 (863) 000-24-07</dd></div><div><dt>Почта</dt><dd>hello@neurotech.example</dd></div><div><dt>Режим работы</dt><dd>Пн–Пт 10:00–20:00<br>Сб 11:00–18:00, Вс — выходной</dd></div></dl>
+<p class="note">NeuroTech — учебный бизнес-проект. Контакты вымышленные, реальных заказов сайт не принимает.</p></div></div></section>
 </main>
 <footer><div class="wrap">© <span id="year"></span> NeuroTech · Учебный проект · Ростов-на-Дону</div></footer>
-<script src="script.js"></script></body></html>
+<dialog id="auth" aria-labelledby="authT"><button class="x" type="button" data-close aria-label="Закрыть">×</button>
+<div id="guest"><h2 id="authT">Вход в кабинет</h2><div class="seg" role="group" aria-label="Вход или регистрация"><button type="button" data-auth="login" aria-pressed="true">Вход</button><button type="button" data-auth="reg" aria-pressed="false">Регистрация</button></div>
+<form id="loginF"><label>Логин<input name="login" autocomplete="username" required></label><label>Пароль<input name="pass" type="password" autocomplete="current-password" required></label><button class="btn">Войти</button></form>
+<form id="regF" hidden><label>Имя<input name="name" autocomplete="name" required maxlength="60"></label><label>Логин<input name="login" autocomplete="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_.\-]+" title="Латинские буквы, цифры, точка, дефис или подчёркивание"></label><label>Пароль, от 8 символов<input name="pass" type="password" autocomplete="new-password" required minlength="8"></label><label>Повторите пароль<input name="pass2" type="password" autocomplete="new-password" required></label><label class="note check"><input type="checkbox" required> Согласен на обработку персональных данных</label><button class="btn">Зарегистрироваться</button></form>
+<p class="err" id="authErr" role="alert"></p><p class="note">Учебная версия: аккаунт хранится только в этом браузере. Не используйте пароль от других сайтов.</p></div>
+<div id="cab" hidden><h2>Здравствуйте, <span id="cabName"></span></h2><div class="code"><p>Промокод: 25% на сборку ПК</p><b id="cabCode"></b><button class="btn small" type="button" id="useCode">Применить в заявке</button></div><h3>Мои заявки</h3><ul id="orders"></ul><button class="btn o small" type="button" id="logout">Выйти</button></div></dialog>
+<script src="script.js?v=2"></script></body></html>
