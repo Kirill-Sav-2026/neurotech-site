@@ -113,6 +113,16 @@ $('#useCode').addEventListener('click',()=>{
   dlg.close();$('#request').scrollIntoView();
 });
 
+/* Забытая галочка: просим поставить её, но не ставим за клиента, согласие он даёт сам */
+let agreeBox=null;
+$$('.check input').forEach(c=>c.addEventListener('invalid',e=>{
+  e.preventDefault();
+  if([...c.form.elements].some(x=>x!==c&&x.willValidate&&!x.validity.valid))return; // сначала браузер подскажет про пустые поля
+  agreeBox=c;$('#agree').showModal();
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$('#agreeV').play().catch(()=>{});
+}));
+$('#agree').addEventListener('close',()=>{$('#agreeV').pause();agreeBox?.focus()});
+
 /* Заявки и статус */
 $$('[data-type]').forEach(a=>a.addEventListener('click',()=>{reqForm.elements.type.value=a.dataset.type}));
 reqForm.addEventListener('submit',e=>{

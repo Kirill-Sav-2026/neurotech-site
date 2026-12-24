@@ -3,7 +3,7 @@
 <title>NeuroTech — сборка и ремонт ПК в Ростове-на-Дону</title>
 <meta name="description" content="NeuroTech: сборка компьютеров под задачу, диагностика и ремонт ПК и ноутбуков. Цена и условия — письменно до начала работ, статус заказа онлайн.">
 <meta name="theme-color" content="#000000"><link rel="icon" href="assets/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap"><link rel="stylesheet" href="style.css?v=4"></head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap"><link rel="stylesheet" href="style.css?v=5"></head><body>
 <a class="skip" href="#main">К содержанию</a>
 <header><div class="wrap"><a class="logo" href="#"><img src="assets/logo.svg" alt="NeuroTech" width="165" height="44"></a>
 <nav id="nav" aria-label="Основное меню"><a href="#services">Услуги</a><a href="#promo">Акции</a><a href="#calc">Калькулятор</a><a href="#status">Статус заказа</a><a href="#faq">Вопросы</a><a href="#contacts">Контакты</a></nav>
@@ -85,7 +85,10 @@
 <form id="regF" hidden><label>Имя<input name="name" autocomplete="name" required maxlength="60"></label><label>Почта<input name="email" type="email" autocomplete="username" required maxlength="100"></label><label>Пароль, от 8 символов<input name="pass" type="password" autocomplete="new-password" required minlength="8"></label><label>Повторите пароль<input name="pass2" type="password" autocomplete="new-password" required></label><label class="note check"><input type="checkbox" required> Согласен на обработку персональных данных</label><button class="btn">Зарегистрироваться</button></form>
 <p class="err" id="authErr" role="alert"></p><p class="note">Учебный сайт: указывайте вымышленные имя и почту, не используйте пароль от других сайтов.<span class="demo"> Аккаунт хранится только в этом браузере.</span></p></div>
 <div id="cab" hidden><h2 id="cabT">Здравствуйте, <span id="cabName"></span></h2><p class="note" id="usedCode" hidden></p><p class="note" id="noCode" hidden>Свободные промокоды закончились. Напишите нам, и мы добавим новые.</p><div class="code" id="codeBox"><p>Промокод: 25% на работу по сборке ПК</p><b id="cabCode"></b><div class="actions"><button class="btn small" type="button" data-usecalc>Рассчитать со скидкой</button><button class="btn o small" type="button" id="useCode">В заявку</button></div></div><h3>Мои заявки</h3><ul id="orders"></ul><button class="btn o small" type="button" id="logout">Выйти</button></div></dialog>
+<dialog id="agree" aria-labelledby="agreeT"><button class="x" type="button" data-close aria-label="Закрыть">×</button><h2 id="agreeT">Кажется, мы забыли про галочку</h2>
+<div class="frame"><video id="agreeV" src="assets/consent.mp4" poster="assets/consent.jpg" width="374" height="374" muted loop playsinline preload="none" aria-hidden="true"></video></div>
+<p>Поставьте её, пожалуйста: без вашего согласия мы не можем принять данные. Остался всего один шаг.</p><button class="btn" type="button" data-close>Вернуться к галочке</button></dialog>
 <dialog id="gift" aria-labelledby="giftT"><button class="x" type="button" data-close aria-label="Закрыть">×</button><h2 id="giftT">Аккаунт создан. Ваш промокод на −25%</h2>
 <div class="code"><p>Скидка на работу по сборке ПК</p><b id="giftCode"></b><button class="btn o small" type="button" id="copyCode">Скопировать</button></div>
 <p>Код действует на одну заявку. В калькуляторе его можно вводить сколько угодно раз. Он сохранён в личном кабинете.</p><button class="btn" type="button" data-usecalc>Рассчитать со скидкой</button></dialog>
-<script src="config.js?v=5"></script><script src="script.js?v=4"></script></body></html>
+<script src="config.js?v=5"></script><script src="script.js?v=5"></script></body></html>
