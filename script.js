@@ -22,15 +22,17 @@ async function passKey(login,pass){
   const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pass),'PBKDF2',false,['deriveBits']);
   return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('neurotech:'+login),iterations:210000},k,256));
 }
+// Вход по почте: скрипт таблицы принимает короткий логин, поэтому получаем его из адреса
+const emailLogin=async m=>'u-'+hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m))).slice(0,24);
 class ApiError extends Error{}
 const S=['заявка принята','диагностика','согласование цены и срока','сборка / ремонт','проверка и тесты','готово к выдаче'];
 const stage=o=>S[Math.min(Math.floor((Date.now()-o.t)/60000),S.length-1)];
 const demo={
   users:()=>new Map(read('nt_demo_users',[])),
   profile(l){const u=this.users().get(l);return u?{name:u.name,promo:u.promo,orders:u.orders.map(n=>{const o=read(n,{});return{n,type:o.type,status:stage(o)}})}:null},
-  register(d){const a=this.users();if(a.has(d.login))throw new ApiError('Такой логин уже занят.');
+  register(d){const a=this.users();if(a.has(d.login))throw new ApiError('Эта почта уже зарегистрирована. Войдите в аккаунт.');
     a.set(d.login,{name:d.name,email:d.email,key:d.key,promo:'NT25-'+random(3).toUpperCase(),orders:[]});write('nt_demo_users',[...a]);return{token:d.login,user:this.profile(d.login)}},
-  login(d){if(this.users().get(d.login)?.key!==d.key)throw new ApiError('Неверный логин или пароль.');return{token:d.login,user:this.profile(d.login)}},
+  login(d){if(this.users().get(d.login)?.key!==d.key)throw new ApiError('Неверная почта или пароль.');return{token:d.login,user:this.profile(d.login)}},
   me(d){return{user:this.profile(d.token)}},logout(){return{}},
   order(d){const a=this.users(),u=a.get(d.token);
     if(d.promo){if(!u)throw new ApiError('Чтобы применить промокод, войдите в аккаунт.');if(d.promo!==u.promo)throw new ApiError('Промокод не найден. Проверьте его в личном кабинете.');if(d.type!=='Сборка ПК')throw new ApiError('Этот промокод действует только на сборку ПК.')}
@@ -45,7 +47,7 @@ async function api(action,d={}){
   let r;
   try{r=await(await fetch(API,{method:'POST',body:JSON.stringify(q),signal:AbortSignal.timeout(45000)})).json()}
   catch{throw new ApiError('Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.')}
-  if(r.error)throw new ApiError(r.error);
+  if(r.error)throw new ApiError({'Такой логин уже занят.':'Эта почта уже зарегистрирована. Войдите в аккаунт.','Неверный логин или пароль.':'Неверная почта или пароль.'}[r.error]||r.error);
   return r;
 }
 const fail=e=>e instanceof ApiError?e.message:'Не удалось выполнить действие в этом браузере. Откройте сайт по адресу https://.';
@@ -85,11 +87,12 @@ $('[data-close]').addEventListener('click',()=>dlg.close());
 dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});
 function authForm(sel,action){
   $(sel).addEventListener('submit',e=>{
-    e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f)),login=d.login.trim().toLowerCase();
+    e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f)),email=d.email.trim().toLowerCase();
     busy(f.querySelector('.btn'),$('#authErr'),async()=>{
       if(action==='register'&&!d.name.trim())throw new ApiError('Укажите имя.');
       if(action==='register'&&d.pass!==d.pass2)throw new ApiError('Пароли не совпадают.');
-      const r=await api(action,{login,key:await passKey(login,d.pass),...(action==='register'?{name:d.name.trim(),email:d.email.trim()}:{})});
+      const login=await emailLogin(email);
+      const r=await api(action,{login,key:await passKey(login,d.pass),...(action==='register'?{name:d.name.trim(),email}:{})});
       store.setItem(TOKEN,r.token);f.reset();setUser(r.user);
     });
   });
