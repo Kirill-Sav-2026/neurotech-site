@@ -4,6 +4,7 @@
  * запуск «от моего имени», доступ «Все».
  */
 const SPREADSHEET_ID = 'ВСТАВЬТЕ_ID_ТАБЛИЦЫ';
+const CODES_ID = 'ВСТАВЬТЕ_ID_ТАБЛИЦЫ_ПРОМОКОДОВ'; // таблица «NeuroTech_Промокоды»
 const SESSION = 21600; // вход действует 6 часов
 const SERVICES = {
   'Сборка ПК': 'Сборка ПК',
@@ -12,7 +13,7 @@ const SERVICES = {
   'Для бизнеса': 'Обслуживание техники малого бизнеса'
 };
 
-function doGet() { return out({ ok: true, service: 'NeuroTech' }); }
+function doGet() { return out({ ok: true, service: 'NeuroTech', version: 2 }); }
 
 function doPost(e) {
   try {
@@ -31,8 +32,8 @@ class UserError extends Error {}
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 /* ---------- Таблица ---------- */
-function table(name) {
-  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(name);
+function table(name, id) {
+  const sheet = SpreadsheetApp.openById(id || SPREADSHEET_ID).getSheetByName(name);
   const v = sheet.getDataRange().getValues(), head = v[0].map(String);
   const rows = v.slice(1).map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
   return { sheet: sheet, head: head, rows: rows };
@@ -98,6 +99,14 @@ function profile(login) {
       .map(r => ({ n: String(r['№ заявки']), type: String(r['Услуга']), status: requestStatus(r, orders) }))
   };
 }
+// Выдаёт первый свободный код. Вызывать только внутри locked(), иначе один код могут получить двое
+function issueCode(login, email) {
+  const t = table('Промокоды', CODES_ID), i = t.rows.findIndex(r => r['Промокод'] && String(r['Статус']) === 'Свободен');
+  if (i < 0) return ''; // коды закончились: регистрация проходит без промокода
+  const o = Object.assign({}, t.rows[i], { 'Статус': 'Выдан', 'Логин клиента': text(login), 'Почта клиента': text(email), 'Дата выдачи': new Date() });
+  t.sheet.getRange(i + 2, 1, 1, t.head.length).setValues([t.head.map(h => o[h])]);
+  return String(o['Промокод']);
+}
 function register(d) {
   const login = loginName(d.login), name = str(d.name, 60, 'имя', true), email = str(d.email, 100, 'почта', true), key = passKey(d.key);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new UserError('Проверьте адрес почты.');
@@ -105,7 +114,7 @@ function register(d) {
     limit('register', 30, 3600);
     const t = table('Клиенты');
     if (t.rows.some(r => String(r['Логин']) === login)) throw new UserError('Такой логин уже занят.');
-    const promo = 'NT25-' + Utilities.getUuid().replace(/-/g, '').slice(0, 6).toUpperCase();
+    const promo = issueCode(login, email);
     props().setProperty('u:' + login, sign(login + ':' + key));
     append(t, { 'Логин': text(login), 'Имя': text(name), 'Почта': text(email), 'Дата регистрации': new Date(), 'Промокод': promo });
     SpreadsheetApp.flush();
